@@ -1,0 +1,31 @@
+name: Gunluk Staj ve CV Ajani
+
+on:
+  schedule:
+    # Her gün Türkiye saatiyle 09:00'da (UTC 06:00) otomatik çalışır
+    - cron: '0 6 * * *'
+  # İstediğin an GitHub üzerinden manuel test butonuyla çalıştırmanı sağlar
+  workflow_dispatch:
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Kütüphaneleri yükle
+        run: pip install -r requirements.txt
+
+      - name: Ajanı Çalıştır
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python main.py

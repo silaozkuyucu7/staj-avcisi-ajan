@@ -1,0 +1,29 @@
+AD SOYAD: Sıla Özkuyucu
+EĞİTİM: Mehmet Akif Ersoy Üniversitesi (MAKÜ) - Endüstri Mühendisliği (3. Sınıf)
+KONUM TERCİHİ: İzmir, Antalya, Uzaktan (Remote)
+STAJ TÜRÜ: Kısa Dönem / Zorunlu Staj
+
+KARİYER HEDEFLERİ:
+Veri Analitiği, Ürün Yönetimi (Product Management/Ownership), Dijital Dönüşüm, Süreç Geliştirme ve ERP/Sistem Analizi.
+
+TEKNİK YETKİNLİKLER VE PROGRAMLAR:
+- Veri Analizi & Raporlama: Microsoft Excel (İleri Düzey: Dinamik Dashboardlar, Pivot Tablolar, Makrolar, İleri Formüller), Microsoft Power BI, Python (Pandas, NumPy, Jupyter Notebook, Google Colab), İstatistiksel Analiz (Minitab, Jamovi)
+- Veritabanı & Programlama: SQL (SQL Server, SQLite), C# (Console ve Windows Forms), Java
+- Tasarım & Modelleme: AutoCAD, Autodesk Fusion 360, Canva
+- Metodoloji & Süreç: Proje Yönetimi, Çevik (Agile/Scrum) Süreç Yönetimi, Toplam Kalite Yönetimi (TKY), Çok Kriterli Karar Verme (AHP)
+
+PROJELER VE AKADEMİK ÇALIŞMALAR:
+1. TÜBİTAK 2209-B Sanayiye Yönelik Araştırma Projesi (Proje Ekip Üyesi / Araştırmacı):
+   - Sektör iş birliği (arabam.com) ile ikinci el araç alıcıları için Çok Kriterli Karar Verme (AHP) tabanlı karar destek ve kullanıcı deneyimi iyileştirme modeli geliştirilmesi.
+2. Akademik Makale Çalışması - Kestirimci Bakım ve Enerji Optimizasyonu (Ortak Yazar / Araştırmacı - Devam Ediyor):
+   - Endüstriyel süreçlerde CNC takım aşınması kestirimci bakımı (Weibull sağkalım analizi, Random Forest, Monte Carlo simülasyonu) ve atık ısı optimizasyonu üzerine veri odaklı modelleme ve bilimsel yayın hazırlığı.
+3. Freelance Veri ve Raporlama Uzmanlığı (Bionluk):
+   - İşletmeler için özel Excel yönetim panelleri (dashboard), veri temizleme, standardizasyon ve kurumsal raporlama çözümleri üretimi.
+4. Etkinlik Organizasyonu ve Tasarım:
+   - Üniversite bünyesinde düzenlenen "Optima Zirvesi" organizasyonunda görsel iletişim ve tanıtım materyalleri tasarımı.
+
+EĞİTİM PROGRAMLARI VE SERTİFİKALAR:
+- Dijital Üniversite Platformu (Devam Ediyor - 14 Haftalık Program): İstatistiğe Giriş, Veri Analitiği, Python ve Yapay Zeka modülleri.
+- GEN Academy - "Geleceğin Yönetici Adayı" Programı (6 Aylık Eğitim - Katılım ve Başarı Sertifikaları).
+- BTK Akademi & ODTÜ Bilge İş: SQL, Veri Toplama ve Analizi, Scrum & Product Ownership eğitimleri.
+- AutoCAD Sertifikası, Toplam Kalite Yönetimi (TKY) Eğitimi, Product Manager 101 ve Ford Otosan Sektör Eğitimleri.

@@ -57,11 +57,22 @@ GÖREVİN (Çok Kriterli Karar Verme Modeli):
 Sadece nihai Telegram raporunu yaz, giriş-çıkış gevezeliği yapma.
 """
 
-response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents=prompt,
-)
-rapor = response.text
+import time
+
+rapor = None
+for deneme in range(3):
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=prompt,
+        )
+        rapor = response.text
+        break
+    except Exception as e:
+        if deneme < 2:
+            time.sleep(10)
+        else:
+            raise e
 
 # 5. AJAN 4: Telegram Bildirim Sorumlusu
 telegram_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"

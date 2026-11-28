@@ -82,4 +82,4 @@ for sorgu in sorgular:
 ham_veri = "\n".join(bulunan_ilanlar)
 
 if not ham_veri.strip():
-    rapor = "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\n
+  rapor = "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\nBugün kriterlere uygun ve başvuruya açık yeni bir tekil staj ilanı bulunamadı."

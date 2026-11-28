@@ -25,9 +25,10 @@ sorgular = [
 
 bulunan_ilanlar = []
 for sorgu in sorgular:
-    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=6)
+    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=5)
     for item in sonuc.get("results", []):
-        bulunan_ilanlar.append(f"Başlık: {item['title']}\nLink: {item['url']}\nÖzet: {item['content']}\n---")
+        ozet = item['content'][:500]
+        bulunan_ilanlar.append(f"Başlık: {item['title']}\nLink: {item['url']}\nÖzet: {ozet}\n---")
 
 ham_veri = "\n".join(bulunan_ilanlar)
 
@@ -52,7 +53,7 @@ KESİN KURALLAR VE PUANLAMA (100 ÜZERİNDEN):
    - Konum Uyumu (35 Puan): İzmir veya Antalya içi yerinde (ofis/fabrika) ise 35 puan; konumu belirtilmemişse 15 puan; başka şehir ise 5 puan.
    - Staj & Bölüm Uyumu (30 Puan): 3. sınıf zorunlu yaz stajına uygun, Endüstri Mühendisliği, Üretim/Planlama, Süreç Geliştirme, ERP, Kalite veya Veri Analizi alanındaysa 30 puan.
    - Teknik Yetkinlik Eşleşmesi (35 Puan): CV'deki İleri Excel, Power BI, Python, SQL, İstatistik, AutoCAD/Fusion 360 ve TÜBİTAK/makale projeleriyle örtüşme oranına göre puanla.
-5. SIRALAMA: Bulduğun tüm geçerli ilanları **en yüksek puandan en düşük puana doğru** sırala (sayı sınırı koyma, bulduğun tüm uygun ilanları göster).
+5. SIRALAMA: Bulduğun tüm geçerli ilanları en yüksek puandan en düşük puana doğru sırala (sayı sınırı koyma, bulduğun tüm uygun ilanları göster).
 
 TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
 - Kesinlikle uzun çizgiler (---), gereksiz yıldız işaretleri (**) veya karmaşık semboller kullanma.
@@ -69,24 +70,27 @@ TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
 Sadece bu raporu üret, başka hiçbir açıklama yazma.
 """
 
-modeller = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.0-flash", "gemini-2.5-pro"]
+modeller = ["gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro"]
 rapor = None
 
 for model_adi in modeller:
-    try:
-        response = client.models.generate_content(
-            model=model_adi,
-            contents=prompt,
-        )
-        rapor = response.text
-        print(f"Başarıyla kullanıldı: {model_adi}")
+    for deneme in range(2):
+        try:
+            response = client.models.generate_content(
+                model=model_adi,
+                contents=prompt,
+            )
+            rapor = response.text
+            print(f"Başarıyla kullanıldı: {model_adi}")
+            break
+        except Exception as e:
+            print(f"{model_adi} deneme {deneme+1} hatası: {e}")
+            time.sleep(8)
+    if rapor:
         break
-    except Exception as e:
-        print(f"{model_adi} yoğun veya kullanılamıyor, diğer modele geçiliyor...")
-        time.sleep(3)
 
 if not rapor:
-    raise RuntimeError("Tüm yedek modeller şu an yoğun, lütfen birkaç dakika sonra tekrar deneyin.")
+    raise RuntimeError("Tüm modeller denendi ancak yanıt alınamadı. Yukarıdaki hata detayını kontrol edin.")
 
 # 5. AJAN 4: Telegram Bildirim Sorumlusu
 telegram_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"

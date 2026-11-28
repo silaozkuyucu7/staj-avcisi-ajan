@@ -46,8 +46,9 @@ def ilan_gercekten_acik_mi(url):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
         }
         resp = requests.get(url, headers=headers, timeout=8)
+        # Site bot koruması (403 vb.) verirse ilanı çöpe atma, Gemini incelesin
         if resp.status_code != 200:
-            return False
+            return True
         canli_html = resp.text.lower()
         if any(ifade in canli_html for ifade in kapali_ilan_ifadeleri):
             return False

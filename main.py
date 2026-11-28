@@ -70,7 +70,7 @@ TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
 Sadece bu raporu üret, başka hiçbir açıklama yazma.
 """
 
-modeller = ["gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro"]
+modeller = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"]
 rapor = None
 
 for model_adi in modeller:

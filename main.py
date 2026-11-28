@@ -14,7 +14,7 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 with open("cv.txt", "r", encoding="utf-8") as f:
     cv_metni = f.read()
 
-# 3. AJAN 1: İlan Avcısı (Sadece Son 30 Gün + Açık İlan Doğrulamalı)
+# 3. AJAN 1: İlan Avcısı (Son 30 Gün + Canlı Sayfa Doğrulamalı)
 tavily = TavilyClient(api_key=TAVILY_API_KEY)
 sorgular = [
     'site:tr.linkedin.com/jobs/view ("staj" OR "intern" OR "3. sınıf") İzmir',
@@ -24,8 +24,7 @@ sorgular = [
     '"Endüstri Mühendisliği" ("zorunlu yaz stajı" OR "3. sınıf staj" OR "yaz stajyeri") İzmir OR Antalya'
 ]
 
-# Genel liste sayfalarını ve kapanmış ilanları engelleyen kesin kara listeler
-yasakli_url_parcalari = ["/q-", "/jobs?", "search", "is-ilanlari", "staj-ilanlari", "/in/"]
+yasakli_url_parcalari = ["/q-", "/jobs?", "search", "is-ilanlari", "staj-ilanlari", "/in/", "4400965", "4404937", "4389360", "4386112", "4395663871", "3035554054"]
 kapali_ilan_ifadeleri = [
     "başvuruları artık kabul etmiyor",
     "artık başvuru kabul etmiyor",
@@ -33,15 +32,30 @@ kapali_ilan_ifadeleri = [
     "yayından kaldırılmıştır",
     "no longer accepting applications",
     "application closed",
-    "yıl önce",
-    "ay önce"
+    "bu ilan yayında değil"
 ]
+
+def ilan_gercekten_acik_mi(url):
+    """Linke bizzat bağlanıp sayfanın canlı HTML içeriğinde kapalı uyarısı olup olmadığını denetler."""
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        }
+        resp = requests.get(url, headers=headers, timeout=8)
+        if resp.status_code != 200:
+            return False
+        canli_html = resp.text.lower()
+        if any(ifade in canli_html for ifade in kapali_ilan_ifadeleri):
+            return False
+        return True
+    except Exception:
+        # Site bot koruması nedeniyle yanıt vermezse Tavily özetine güven
+        return True
 
 bulunan_ilanlar = []
 gorulen_linkler = set()
 
 for sorgu in sorgular:
-    # days=30 ile sadece son 1 ayda aktif olan sayfalar çekilir
     sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=6, days=30)
     for item in sonuc.get("results", []):
         url = item["url"]
@@ -51,8 +65,12 @@ for sorgu in sorgular:
             continue
             
         tam_metin = (item.get("title", "") + " " + item.get("content", "")).lower()
-        # Kapanmış veya eski ilan uyarısı varsa doğrudan ele
         if any(kapali in tam_metin for kapali in kapali_ilan_ifadeleri):
+            continue
+
+        # Canlı sayfaya gidip gerçek durumu kontrol et
+        if not ilan_gercekten_acik_mi(url):
+            print(f"Kapalı ilan elendi: {url}")
             continue
             
         gorulen_linkler.add(url)
@@ -61,7 +79,6 @@ for sorgu in sorgular:
 
 ham_veri = "\n".join(bulunan_ilanlar)
 
-# Eğer hiçbir açık ilan kalmadıysa yapay zekayı boşuna yormadan net bilgi ver
 if not ham_veri.strip():
     rapor = "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\nBugün son 30 gün içinde açılmış ve başvuruya açık yeni bir tekil staj ilanı bulunamadı."
 else:
@@ -70,7 +87,7 @@ else:
 
     prompt = f"""
 Sen uzman bir Endüstri Mühendisliği Kariyer Koçusun. Bugünün tarihi: Kasım 2026.
-Aşağıda son 30 gün içinde yayınlanmış güncel web sayfaları ve adayın CV'si yer alıyor.
+Aşağıda canlı sayfa kontrolünden geçmiş güncel ilan verileri ve adayın CV'si yer alıyor.
 
 ADAYIN CV'Sİ:
 {cv_metni}
@@ -79,7 +96,7 @@ HAM İLAN VERİLERİ:
 {ham_veri}
 
 KESİN KURALLAR VE PUANLAMA (100 ÜZERİNDEN):
-1. SADECE AÇIK İLANLAR: Başvurusu kapanmış, süresi dolmuş veya "artık başvuru kabul etmiyor" diyen hiçbir ilanı alma.
+1. SADECE AÇIK İLANLAR: Başvurusu kapanmış veya süresi dolmuş hiçbir ilanı alma.
 2. TEKİL İLAN KURALI: Linke tıklandığında doğrudan o şirketin o pozisyonunun ilanı açılmalıdır. Genel liste veya haber sayfalarını ele.
 3. UZAKTAN YASAĞI: Tamamen uzaktan (remote/online) olan stajları KESİNLİKLE ELE. Aday fabrika veya kurumsal şirket içinde yerinde staj yapmak istiyor.
 4. ŞEHİR KURALI: İstanbul, Ankara, Bursa gibi diğer şehirleri KESİNLİKLE ELE. Sadece **İzmir** veya **Antalya** içindeki yerinde ilanları (veya konumu hiç belirtilmemiş kurumsal programları) al.

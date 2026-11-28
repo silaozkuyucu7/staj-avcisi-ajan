@@ -14,21 +14,22 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 with open("cv.txt", "r", encoding="utf-8") as f:
     cv_metni = f.read()
 
-# 3. AJAN 1: İlan Avcısı (Sadece Tekil İlan Sayfalarını Hedefler)
+# 3. AJAN 1: İlan Avcısı (LinkedIn, Youthall, Kariyer.net & Şirket Siteleri)
 tavily = TavilyClient(api_key=TAVILY_API_KEY)
 sorgular = [
-    'site:tr.linkedin.com/jobs/view "staj" OR "intern" İzmir',
-    'site:tr.linkedin.com/jobs/view "staj" OR "intern" Antalya',
-    '"Endüstri Mühendisliği" zorunlu yaz stajı başvurusu İzmir',
-    '"Endüstri Mühendisliği" zorunlu yaz stajı başvurusu Antalya'
+    'site:tr.linkedin.com/jobs/view ("staj" OR "intern" OR "3. sınıf") İzmir',
+    'site:tr.linkedin.com/jobs/view ("staj" OR "intern" OR "3. sınıf") Antalya',
+    'site:youthall.com ("staj" OR "3. sınıf" OR "zorunlu staj") İzmir OR Antalya',
+    'site:kariyer.net/is-ilani ("stajyer" OR "3. sınıf" OR "yaz stajı") İzmir OR Antalya',
+    '"Endüstri Mühendisliği" ("zorunlu yaz stajı" OR "3. sınıf staj" OR "yaz stajyeri") İzmir OR Antalya'
 ]
 
-# Genel arama/liste sayfalarını engelleyen kara liste
+# Genel arama/liste sayfalarını ve kişisel profilleri engelleyen kara liste
 yasakli_url_parcalari = ["/q-", "/jobs?", "search", "is-ilanlari", "staj-ilanlari", "/in/"]
 
 bulunan_ilanlar = []
 for sorgu in sorgular:
-    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=6)
+    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=5)
     for item in sonuc.get("results", []):
         url = item["url"]
         if any(yasak in url.lower() for yasak in yasakli_url_parcalari):
@@ -42,7 +43,7 @@ ham_veri = "\n".join(bulunan_ilanlar)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 prompt = f"""
-Sen uzman bir Endüstri Mühendisliği Kariyer Koçusun.
+Sen uzman bir Endüstri Mühendisliği Kariyer Koçusun. Bugünün tarihi: Kasım 2026.
 Aşağıda internetten toplanan ham veriler ve adayın CV'si yer alıyor.
 
 ADAYIN CV'Sİ:
@@ -52,15 +53,16 @@ HAM İLAN VERİLERİ:
 {ham_veri}
 
 KESİN KURALLAR VE PUANLAMA (100 ÜZERİNDEN):
-1. TEKİL İLAN VE DOĞRU LİNK KURALI: Linke tıklandığında DOĞRUDAN o şirketin o pozisyonunun ilanı açılmalıdır. İçinde onlarca farklı şirketin ilanı alt alta sıralanan genel arama sayfalarını, haberleri veya kişisel LinkedIn profillerini KESİNLİKLE ELE.
-2. UZAKTAN YASAĞI: Tamamen uzaktan (remote/online) olan stajları KESİNLİKLE ELE. Aday sistemi sahada/ofiste canlı görerek fabrika veya kurumsal şirket içinde zorunlu yaz stajı yapmak istiyor.
-3. ŞEHİR KURALI: İstanbul, Ankara, Bursa gibi diğer şehirlerin ilanlarını KESİNLİKLE ELE. Sadece **İzmir** veya **Antalya** içindeki yerinde ilanları (veya konumu hiç belirtilmemiş kurumsal programları) al.
-4. LOKASYON YAZIMI: İlanda şehir açıkça yazıyorsa şehri/ilçeyi belirt; konum bilgisi hiç geçmiyorsa tam olarak "Konum: İlanda belirtilmemiş" yaz.
-5. PUANLAMA MATRİSİ (100 Puan):
+1. GÜNCEL DÖNEM FİLTRESİ: Sadece **2026 ve 2027 dönemi** aktif ilanlarını al. 2025 veya daha eski yıllara ait, süresi dolmuş, kapanmış ilanları KESİNLİKLE ELE.
+2. TEKİL İLAN VE DOĞRU LİNK KURALI: Linke tıklandığında DOĞRUDAN o şirketin o pozisyonunun ilanı açılmalıdır. Genel liste sayfalarını, haberleri veya kişisel LinkedIn profillerini KESİNLİKLE ELE.
+3. UZAKTAN YASAĞI: Tamamen uzaktan (remote/online) olan stajları KESİNLİKLE ELE. Aday sistemi sahada/ofiste canlı görerek fabrika veya kurumsal şirket içinde yerinde staj yapmak istiyor.
+4. ŞEHİR KURALI: İstanbul, Ankara, Bursa gibi diğer şehirlerin ilanlarını KESİNLİKLE ELE. Sadece **İzmir** veya **Antalya** içindeki yerinde ilanları (veya konumu hiç belirtilmemiş kurumsal programları) al.
+5. LOKASYON YAZIMI: İlanda şehir açıkça yazıyorsa şehri/ilçeyi belirt; konum bilgisi hiç geçmiyorsa tam olarak "Konum: İlanda belirtilmemiş" yaz.
+6. PUANLAMA MATRİSİ (100 Puan):
    - Konum Uyumu (35 Puan): İzmir veya Antalya içi yerinde (ofis/fabrika) ise 35 puan; konumu belirtilmemişse 15 puan.
-   - Staj & Bölüm Uyumu (30 Puan): 3. sınıf zorunlu yaz stajına uygun, Endüstri Mühendisliği, Üretim/Planlama, Süreç Geliştirme, ERP, Kalite veya Veri Analizi alanındaysa 30 puan.
+   - Staj & Bölüm Uyumu (30 Puan): 3. sınıf öğrencilerine açık, zorunlu yaz stajı, Endüstri Mühendisliği, Üretim/Planlama, Süreç Geliştirme, ERP, Kalite veya Veri Analizi alanındaysa 30 puan.
    - Teknik Yetkinlik Eşleşmesi (35 Puan): CV'deki İleri Excel, Power BI, Python, SQL, İstatistik, AutoCAD/Fusion 360 ve TÜBİTAK/makale projeleriyle örtüşme oranına göre puanla.
-6. SIRALAMA: Bulduğun tüm geçerli ilanları en yüksek puandan en düşük puana doğru sırala.
+7. SIRALAMA: Bulduğun tüm geçerli ilanları en yüksek puandan en düşük puana doğru sırala.
 
 TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
 - Kesinlikle uzun çizgiler (---), gereksiz yıldız işaretleri (**) veya karmaşık semboller kullanma.
@@ -74,7 +76,7 @@ TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
 🔗 Link: [Başvuru Linki]
 💡 CV İpucu: [Öne çıkarılacak 1 proje + 1 anahtar kelimeyi tek cümlede yaz]
 
-Eğer kriterlere uyan tekil ilan bulunamadıysa sadece "Bugün İzmir ve Antalya için kriterlere uygun yeni tekil staj ilanı bulunamadı." yaz. Başka hiçbir açıklama ekleme.
+Eğer kriterlere uyan güncel tekil ilan bulunamadıysa sadece "Bugün İzmir ve Antalya için 2026/2027 dönemine ait yeni tekil staj ilanı bulunamadı." yaz. Başka hiçbir açıklama ekleme.
 """
 
 modeller = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"]

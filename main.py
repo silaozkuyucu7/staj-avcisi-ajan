@@ -82,4 +82,79 @@ for sorgu in sorgular:
 ham_veri = "\n".join(bulunan_ilanlar)
 
 if not ham_veri.strip():
-  rapor = "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\nBugün kriterlere uygun ve başvuruya açık yeni bir tekil staj ilanı bulunamadı."
+    rapor = "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\nBugün kriterlere uygun ve başvuruya açık yeni bir tekil staj ilanı bulunamadı."
+else:
+    # 4. AJAN 2 & 3: Sıkı Elek, Karar Matrisi ve Minimalist Raporlama (Gemini)
+    client = genai.Client(api_key=GEMINI_API_KEY)
+
+    prompt = f"""
+Sen uzman bir Endüstri Mühendisliği Kariyer Koçusun. Bugünün tarihi: Kasım 2026.
+Aşağıda canlı sayfa kontrolünden geçmiş güncel ilan verileri ve adayın CV'si yer alıyor.
+
+ADAYIN CV'Sİ:
+{cv_metni}
+
+HAM İLAN VERİLERİ:
+{ham_veri}
+
+KESİN ELEME VE PUANLAMA KURALLARI (SIKI ELEK):
+1. SINIF VE DÖNEM KİLİDİ (ÇOK ÖNEMLİ): Aday şu an 3. sınıf öğrencisidir ve 2027 yaz dönemi için zorunlu yaz stajı aramaktadır.
+   - İlanda "Sadece 4. sınıf", "Mezuniyet aşamasında", "Yeni mezun" şartı varsa KESİNLİKLE ELE.
+   - İlanda "Dönem içi uzun dönem staj", "Haftada en az 3/4 gün okul döneminde devam zorunluluğu" gibi yaz stajına uymayan şartlar varsa KESİNLİKLE ELE.
+   - Sadece 3. sınıfların başvurabildiği ve yaz stajı / zorunlu staj kapsamında değerlendirilebilen ilanları veya kurumsal öğrenci yetiştirme programlarını tut.
+2. SADECE AÇIK İLANLAR: Başvurusu kapanmış veya süresi dolmuş hiçbir ilanı alma.
+3. TEKİL İLAN KURALI: Linke tıklandığında doğrudan o şirketin o pozisyonunun ilanı açılmalıdır. Genel liste veya haber sayfalarını ele.
+4. UZAKTAN YASAĞI: Tamamen uzaktan (remote/online) olan stajları KESİNLİKLE ELE. Aday fabrika veya kurumsal şirket içinde yerinde staj yapmak istiyor.
+5. ŞEHİR KURALI: İstanbul, Ankara, Bursa gibi diğer şehirleri KESİNLİKLE ELE. Sadece **İzmir** veya **Antalya** içindeki yerinde ilanları (veya konumu belirtilmemiş ulusal/kurumsal programları) al.
+6. LOKASYON YAZIMI: İlanda şehir açıkça yazıyorsa şehri/ilçeyi belirt; konum bilgisi hiç geçmiyorsa tam olarak "Konum: İlanda belirtilmemiş" yaz.
+7. PUANLAMA MATRİSİ (100 Puan):
+   - Konum Uyumu (35 Puan): İzmir veya Antalya içi yerinde (ofis/fabrika) ise 35 puan; konumu belirtilmemişse 15 puan.
+   - Staj & Bölüm Uyumu (30 Puan): 3. sınıf zorunlu yaz stajına uygun, Endüstri Mühendisliği, Üretim/Planlama, Süreç Geliştirme, ERP, Kalite veya Veri Analizi alanındaysa 30 puan.
+   - Teknik Yetkinlik Eşleşmesi (35 Puan): CV'deki İleri Excel, Power BI, Python, SQL, İstatistik, AutoCAD/Fusion 360 ve TÜBİTAK/makale projeleriyle örtüşme oranına göre puanla.
+8. SIRALAMA: Bulduğun tüm geçerli ilanları en yüksek puandan en düşük puana doğru sırala.
+
+TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
+- Kesinlikle uzun çizgiler (---), gereksiz yıldız işaretleri (**) veya karmaşık semboller kullanma.
+- En başa sadece tek satır başlık at:
+  📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)
+
+- Her ilanı tam olarak aşağıdaki sade şablonda alt alta yaz ve ilanlar arasına sadece bir boş satır bırak:
+
+1. [Şirket Adı] - [Pozisyon Adı] ([Puan]/100)
+📍 Konum: [Şehir / İlçe veya "İlanda belirtilmemiş"]
+🔗 Link: [Başvuru Linki]
+💡 CV İpucu: [Öne çıkarılacak 1 proje + 1 anahtar kelimeyi tek cümlede yaz]
+
+Eğer sıkı elekten geçen gerçekten açık bir ilan kalmadıysa sadece "📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)\n\nBugün 3. sınıf zorunlu yaz stajı kriterlerine uygun ve başvuruya açık yeni bir tekil ilan bulunamadı." yaz.
+"""
+
+    modeller = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"]
+    rapor = None
+
+    for model_adi in modeller:
+        for deneme in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_adi,
+                    contents=prompt,
+                )
+                rapor = response.text
+                print(f"Başarıyla kullanıldı: {model_adi}")
+                break
+            except Exception as e:
+                print(f"{model_adi} deneme {deneme+1} hatası: {e}")
+                time.sleep(8)
+        if rapor:
+            break
+
+    if not rapor:
+        raise RuntimeError("Tüm modeller denendi ancak yanıt alınamadı.")
+
+# 5. AJAN 4: Telegram Bildirim Sorumlusu (Yanıt Doğrulamalı)
+print("Üretilen Rapor Özeti:\n", rapor)
+telegram_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+for i in range(0, len(rapor), 4000):
+    tg_yanit = requests.post(telegram_url, data={
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": rapor[i:i+4000]
+    })

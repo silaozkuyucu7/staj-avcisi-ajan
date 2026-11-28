@@ -1,4 +1,5 @@
 import os
+import time
 import requests
 from tavily import TavilyClient
 from google import genai
@@ -13,28 +14,29 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 with open("cv.txt", "r", encoding="utf-8") as f:
     cv_metni = f.read()
 
-# 3. AJAN 1: İlan Avcısı (Güncel Hedeflerine Göre Genişletilmiş Arama)
+# 3. AJAN 1: İlan Avcısı (İzmir & Antalya Yerinde Zorunlu Yaz Stajı Taraması)
 tavily = TavilyClient(api_key=TAVILY_API_KEY)
 sorgular = [
-    '"Endüstri Mühendisliği" kısa dönem OR zorunlu staj ilanı İzmir OR Antalya OR Uzaktan',
-    '"Veri Analizi" OR "Ürün Yönetimi" OR "Dijital Dönüşüm" OR "ERP" staj ilanı Türkiye',
-    '"İş Analisti" OR "Süreç Geliştirme" stajyer ilanı İzmir OR Antalya OR Remote'
+    '"Endüstri Mühendisliği" yaz stajı OR zorunlu staj ilanı İzmir',
+    '"Endüstri Mühendisliği" yaz stajı OR zorunlu staj ilanı Antalya',
+    '"Stajyer" üretim OR planlama OR süreç geliştirme OR veri analizi İzmir',
+    '"Stajyer" üretim OR planlama OR kalite OR veri analizi Antalya'
 ]
 
 bulunan_ilanlar = []
 for sorgu in sorgular:
-    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=5)
+    sonuc = tavily.search(query=sorgu, search_depth="advanced", max_results=6)
     for item in sonuc.get("results", []):
         bulunan_ilanlar.append(f"Başlık: {item['title']}\nLink: {item['url']}\nÖzet: {item['content']}\n---")
 
 ham_veri = "\n".join(bulunan_ilanlar)
 
-# 4. AJAN 2 & 3: Endüstri Mühendisliği Karar Matrisi ve CV Koçu (Gemini)
+# 4. AJAN 2 & 3: Karar Matrisi ve Minimalist Raporlama (Gemini)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 prompt = f"""
-Sen uzman bir Kariyer Koçu ve Endüstri Mühendisliği Süreç Analistisin.
-Aşağıda internetten toplanan ham staj ilanı verileri ve adayın güncel CV'si yer alıyor.
+Sen uzman bir Endüstri Mühendisliği Kariyer Koçusun.
+Aşağıda internetten toplanan ham veriler ve adayın CV'si yer alıyor.
 
 ADAYIN CV'Sİ:
 {cv_metni}
@@ -42,37 +44,49 @@ ADAYIN CV'Sİ:
 HAM İLAN VERİLERİ:
 {ham_veri}
 
-GÖREVİN (Çok Kriterli Karar Verme Modeli):
-1. Veriler arasından gerçek, güncel staj ilanlarını ayıkla (haber, blog, genel kariyer rehberi veya alakasız sayfaları ele). Aynı ilanı birden fazla kez gösterme.
-2. Her ilanı adayın hedeflerine göre 100 üzerinden puanla:
-   - Şehir / Çalışma Şekli Uyumu (30 Puan): İzmir, Antalya veya Uzaktan (Remote) ise 30 puan; diğer şehirler 10 puan.
-   - Pozisyon & Staj Türü Uyumu (30 Puan): Kısa dönem / zorunlu staj olup; Endüstri Mühendisliği, Veri Analitiği, Ürün Yönetimi (Product Management/Ownership), Dijital Dönüşüm, Süreç Geliştirme veya ERP/Sistem Analizi alanlarındaysa 30 puan. (Ağır saha/üretim operatörlüğü ağırlıklıysa 10 puan ver).
-   - Teknik Yetkinlik Eşleşmesi (40 Puan): CV'deki İleri Excel, Power BI, Python, SQL, İstatistik/Yapay Zeka, Proje Yönetimi (Agile/Scrum) ve Çok Kriterli Karar Verme (AHP) yetkinlikleriyle örtüşme oranına göre puanla.
-3. Sadece **70 puan ve üzeri** alan ilanları seç (Eğer 70 üzeri yoksa en yüksek puanlı 2 ilanı seç).
-4. Seçilen her ilan için Telegram mesajı formatında (kısa, net, okunaklı) şunları yaz:
-   - 📌 Şirket / Pozisyon Adı ve Uygunluk Skoru (Örn: 88/100)
-   - 🔗 Başvuru Linki
-   - 🎯 CV Optimizasyon Tavsiyesi: Bu ilana başvurmadan önce CV'deki hangi proje (TÜBİTAK 2209-B, Kestirimci Bakım Makalesi veya Bionluk Dashboardları) öne çıkarılmalı ve hangi anahtar kelime eklenmeli/vurgulanmalı? (2 madde)
+KESİN KURALLAR VE PUANLAMA (100 ÜZERİNDEN):
+1. FİLTRELEME: Sadece gerçek, güncel staj ilanlarını al (haber, blog veya genel liste sayfalarını ele). Aynı ilanı tekrarlama.
+2. UZAKTAN YASAĞI: Tamamen uzaktan (remote/online) olan stajları KESİNLİKLE ELE. Aday sistemi sahada/ofiste canlı görerek fabrika veya kurumsal şirket içinde zorunlu yaz stajı yapmak istiyor.
+3. LOKASYON KURALI: Her ilanın lokasyonunu mutlaka yaz. İlanda şehir açıkça yazıyorsa şehri/ilçeyi belirt; ilanda konum bilgisi hiç geçmiyorsa tam olarak "Konum: İlanda belirtilmemiş" yaz.
+4. PUANLAMA MATRİSİ (100 Puan):
+   - Konum Uyumu (35 Puan): İzmir veya Antalya içi yerinde (ofis/fabrika) ise 35 puan; konumu belirtilmemişse 15 puan; başka şehir ise 5 puan.
+   - Staj & Bölüm Uyumu (30 Puan): 3. sınıf zorunlu yaz stajına uygun, Endüstri Mühendisliği, Üretim/Planlama, Süreç Geliştirme, ERP, Kalite veya Veri Analizi alanındaysa 30 puan.
+   - Teknik Yetkinlik Eşleşmesi (35 Puan): CV'deki İleri Excel, Power BI, Python, SQL, İstatistik, AutoCAD/Fusion 360 ve TÜBİTAK/makale projeleriyle örtüşme oranına göre puanla.
+5. SIRALAMA: Bulduğun tüm geçerli ilanları **en yüksek puandan en düşük puana doğru** sırala (sayı sınırı koyma, bulduğun tüm uygun ilanları göster).
 
-Sadece nihai Telegram raporunu yaz, giriş-çıkış gevezeliği yapma.
+TELEGRAM MESAJ FORMATI (GÖZ YORMAYAN, MİNİMALİST DÜZEN):
+- Kesinlikle uzun çizgiler (---), gereksiz yıldız işaretleri (**) veya karmaşık semboller kullanma.
+- En başa sadece tek satır başlık at:
+  📋 ZORUNLU YAZ STAJI RADARI (İZMİR & ANTALYA)
+
+- Her ilanı tam olarak aşağıdaki sade şablonda alt alta yaz ve ilanlar arasına sadece bir boş satır bırak:
+
+1. [Şirket Adı] - [Pozisyon Adı] ([Puan]/100)
+📍 Konum: [Şehir / İlçe veya "İlanda belirtilmemiş"]
+🔗 Link: [Başvuru Linki]
+💡 CV İpucu: [Öne çıkarılacak 1 proje + 1 anahtar kelimeyi tek cümlede yaz]
+
+Sadece bu raporu üret, başka hiçbir açıklama yazma.
 """
 
-import time
-
+modeller = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.0-flash", "gemini-2.5-pro"]
 rapor = None
-for deneme in range(3):
+
+for model_adi in modeller:
     try:
         response = client.models.generate_content(
-            model="gemini-3.8-flash",
+            model=model_adi,
             contents=prompt,
         )
         rapor = response.text
+        print(f"Başarıyla kullanıldı: {model_adi}")
         break
     except Exception as e:
-        if deneme < 2:
-            time.sleep(10)
-        else:
-            raise e
+        print(f"{model_adi} yoğun veya kullanılamıyor, diğer modele geçiliyor...")
+        time.sleep(3)
+
+if not rapor:
+    raise RuntimeError("Tüm yedek modeller şu an yoğun, lütfen birkaç dakika sonra tekrar deneyin.")
 
 # 5. AJAN 4: Telegram Bildirim Sorumlusu
 telegram_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"

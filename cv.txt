@@ -1,7 +1,7 @@
 AD SOYAD: Sıla Özkuyucu
 EĞİTİM: Mehmet Akif Ersoy Üniversitesi (MAKÜ) - Endüstri Mühendisliği (3. Sınıf)
-KONUM TERCİHİ: İzmir, Antalya, Uzaktan (Remote)
-STAJ TÜRÜ: Kısa Dönem / Zorunlu Staj
+KONUM TERCİHİ: İzmir, Antalya (Sadece Yerinde / Şirket İçi / Fabrika)
+STAJ TÜRÜ: 3. Sınıf Zorunlu Yaz Stajı (Online/Uzaktan Staj Kesinlikle İstenmiyor)
 
 KARİYER HEDEFLERİ:
 Veri Analitiği, Ürün Yönetimi (Product Management/Ownership), Dijital Dönüşüm, Süreç Geliştirme ve ERP/Sistem Analizi.
